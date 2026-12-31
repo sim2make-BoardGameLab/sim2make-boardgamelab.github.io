@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ボードゲームの森 ― ひらめきの小径</title>
+<style>
+  :root {
+    --bg1: #1a2921; --bg2: #2d4337;
+    --card: #f4ebd6; --card2: #eadfc3; --paper: #fbf6e8;
+    --ink: #3a3125; --sub: #75664d;
+    --gold: #b48a3c; --gold-d: #8a6420; --line: #cdb98f;
+    --moss: #4f7048; --wine: #8c3a3a; --clay: #a94a35; --slate: #54788a; --stone: #857a60;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background-color: #1a2921; }
+  body {
+    margin: 0; min-height: 100vh; color: #e9dfc3; background-color: #1a2921;
+    background:
+      radial-gradient(ellipse 90% 42% at 50% -6%, rgba(226,190,112,.30), transparent 70%),
+      radial-gradient(ellipse 60% 30% at 10% 30%, rgba(120,160,110,.10), transparent 70%),
+      linear-gradient(180deg, var(--bg2), var(--bg1) 70%);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+    line-height: 1.8;
+  }
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 90px; z-index: 0; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='120'%20height='90'%20viewBox='0%200%20120%2090'%3E%3Cg%20fill='%230f1913'%3E%3Cpath%20d='M30%208%20L46%2038%20L38%2038%20L54%2062%20L44%2062%20L60%2090%20L0%2090%20L16%2062%20L6%2062%20L22%2038%20L14%2038%20Z'/%3E%3Cpath%20d='M92%2022%20L106%2046%20L99%2046%20L112%2066%20L104%2066%20L120%2090%20L64%2090%20L80%2066%20L72%2066%20L85%2046%20L78%2046%20Z'/%3E%3C/g%3E%3C/svg%3E") repeat-x left bottom; opacity: .55;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 22px 16px 90px; }
+
+  /* ヒーロー(リボンタイトル) */
+  .hero { text-align: center; margin-bottom: 26px; }
+  .ribbon-wrap { padding: 0 30px; }
+  .ribbon {
+    position: relative; display: inline-block; isolation: isolate; padding: 8px 18px; margin: 6px 0 4px;
+    background: linear-gradient(180deg, #a34a4a, #7b3030);
+    box-shadow: 0 6px 12px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .ribbon::before, .ribbon::after {
+    content: ""; position: absolute; top: 12px; width: 30px; height: 100%; background: #5e2323; z-index: -1;
+  }
+  .ribbon::before { left: -30px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%); }
+  .ribbon::after { right: -30px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%); }
+  h1 {
+    margin: 0; padding: 4px 16px; font-size: 1.45rem; letter-spacing: .14em; white-space: nowrap; color: #f8eed6; font-weight: 700;
+    border: 1px dashed rgba(255,232,180,.6); text-shadow: 0 2px 2px rgba(0,0,0,.35);
+  }
+  .subtitle { margin: 12px 0 2px; font-size: 1.05rem; letter-spacing: .3em; color: #e2c47f; }
+  .subtitle span { color: #c9a45a; margin: 0 6px; }
+  .lead { margin: 4px 0 0; color: #d8ccaa; font-size: .9rem; letter-spacing: .06em; }
+  .divider { margin: 12px auto 0; width: 70%; display: flex; align-items: center; gap: 10px; color: #c9a45a; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c9a45a, transparent); }
+
+  /* 古書風カード */
+  .card {
+    position: relative; color: var(--ink); border-radius: 10px; padding: 22px 18px 18px; margin-bottom: 22px;
+    background: radial-gradient(rgba(138,100,32,.08) 1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(180deg, #f7efdc, #efe4c9);
+    border: 1px solid var(--gold);
+    box-shadow: inset 0 0 0 4px #f4ebd6, inset 0 0 0 5px var(--line), 0 10px 20px rgba(0,0,0,.35);
+  }
+  .card::before {
+    content: "❦"; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); line-height: 1;
+    padding: 3px 12px; color: var(--gold-d); background: var(--card2); border: 1px solid var(--gold); border-radius: 999px; font-size: .95rem;
+  }
+  h2 {
+    font-size: 1.05rem; margin: 0 0 12px; padding-bottom: 8px; color: var(--gold-d); letter-spacing: .1em;
+    border-bottom: 3px double var(--line);
+  }
+  .hidden { display: none !important; }
+  label.f { display: block; font-size: .85rem; color: var(--sub); margin: 12px 0 4px; }
+  input[type=text], textarea {
+    width: 100%; background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 11px 12px; font: inherit; font-size: 1rem; box-shadow: inset 0 1px 3px rgba(90,70,30,.12);
+  }
+  input[type=text]:focus, textarea:focus { outline: 2px solid rgba(180,138,60,.55); border-color: var(--gold); }
+  textarea { min-height: 84px; resize: vertical; }
+  .btn {
+    display: inline-block; border: 1px solid #2f4a2b; border-radius: 10px; padding: 12px 18px; font: inherit; font-size: 1rem;
+    background: linear-gradient(180deg, #628858, #44693d); color: #fbf4df; font-weight: 700; cursor: pointer; letter-spacing: .06em;
+    box-shadow: 0 3px 0 #2f4a2b, inset 0 1px 0 rgba(255,255,255,.28); text-shadow: 0 1px 1px rgba(0,0,0,.3);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2f4a2b, inset 0 1px 0 rgba(255,255,255,.28); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--gold); font-weight: 400; box-shadow: none; text-shadow: none; }
+  /* 暗い背景の上に直接置くゴーストボタンは金色の文字にする */
+  #result > .row .btn.ghost { color: #e8c87a; border-color: #e8c87a; background: rgba(232,200,122,.10); font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .btn.small { padding: 7px 12px; font-size: .85rem; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: .9rem; }
+  .plist { display: grid; gap: 8px; }
+  .pitem {
+    text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(90,70,30,.12);
+  }
+  .pitem.sel { border-color: var(--gold); background: #f6edcf; box-shadow: 0 0 0 2px rgba(180,138,60,.55) inset; }
+  .pitem b { display: block; }
+  .pitem span { font-size: .8rem; color: var(--sub); }
+  .story {
+    font-size: 1.12rem; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--gold);
+    padding: 14px 16px; border-radius: 6px; white-space: pre-wrap; box-shadow: inset 0 1px 4px rgba(90,70,30,.12);
+  }
+  .turn { text-align: center; font-size: 1.05rem; margin: 6px 0 12px; }
+  .turn b { color: var(--wine); font-size: 1.25rem; letter-spacing: .08em; }
+  .judge { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .j { border: 1px solid rgba(0,0,0,.25); border-radius: 10px; padding: 14px 8px; font: inherit; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .j.y { background: var(--moss); } .j.n { background: var(--clay); }
+  .j.x { background: var(--stone); } .j.m { background: var(--slate); }
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .log li { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; font-size: .95rem; }
+  .log .no { color: var(--sub); min-width: 2em; }
+  .log .who { color: var(--wine); white-space: nowrap; font-weight: 700; }
+  .log .q { flex: 1; word-break: break-all; }
+  .tag { border-radius: 6px; padding: 1px 8px; font-size: .8rem; font-weight: 700; color: #fff; white-space: nowrap; }
+  .tag.y { background: var(--moss); } .tag.n { background: var(--clay); } .tag.x { background: var(--stone); } .tag.m { background: var(--slate); }
+  .star { background: none; border: 0; font-size: 1.3rem; cursor: pointer; color: #cdbf9d; padding: 0 2px; }
+  .star.on { color: var(--gold); }
+  .stat { display: flex; gap: 14px; justify-content: center; color: var(--sub); font-size: .9rem; margin: 8px 0; flex-wrap: wrap; }
+  .stat b { color: var(--ink); }
+  .hintbox { background: #efe5c6; border: 1px solid var(--line); border-left: 4px solid var(--moss); border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: .95rem; }
+  .gm { border-style: dashed; }
+  .ans { background: var(--paper); border: 1px solid var(--gold); border-radius: 8px; padding: 16px; font-size: 1.05rem; white-space: pre-wrap; box-shadow: inset 0 1px 4px rgba(90,70,30,.12); }
+  .del { float: right; }
+  .note { font-size: .8rem; color: var(--sub); }
+  .acc-head {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0;
+    padding: 0; margin: 0; color: var(--gold-d); font: inherit; font-size: 1.05rem; font-weight: 700;
+    letter-spacing: .1em; cursor: pointer; text-align: left;
+  }
+  .acc-head .arrow { display: inline-block; transition: transform .2s; color: var(--sub); }
+  .acc-head[aria-expanded="true"] .arrow { transform: rotate(180deg); }
+  #c-body { margin-top: 12px; border-top: 3px double var(--line); padding-top: 4px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .qlist { display: grid; gap: 8px; }
+  .qbtn {
+    text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+    color: var(--ink); font: inherit; font-size: 1rem; cursor: pointer; display: flex; gap: 8px; align-items: center;
+    box-shadow: 0 1px 2px rgba(90,70,30,.12);
+  }
+  .qbtn:not(:disabled):active { background: #f1e6c6; }
+  .qbtn span.t { flex: 1; }
+  .qbtn:disabled { opacity: .55; cursor: default; }
+  .flash { border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 12px; font-size: 1rem; border: 2px solid var(--line); background: var(--paper); box-shadow: inset 0 0 0 3px #f4ebd6; }
+  .flash .big { display: block; font-size: 2rem; font-weight: 700; letter-spacing: .12em; margin-top: 4px; }
+  .flash.y { border-color: var(--moss); } .flash.y .big { color: var(--moss); }
+  .flash.n { border-color: var(--clay); } .flash.n .big { color: var(--clay); }
+  .flash.m { border-color: var(--slate); } .flash.m .big { color: var(--slate); }
+  .flash.x { border-color: var(--stone); } .flash.x .big { color: var(--stone); }
+  .flash.bad { border-color: var(--clay); } .flash.bad .big { color: var(--clay); }
+  .shot-ov { position: fixed; inset: 0; z-index: 50; background: rgba(10,18,13,.94); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 14px 40px; }
+  .shot-ov .inner { max-width: 560px; margin: 0 auto; text-align: center; }
+  .shot-ov img { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); -webkit-touch-callout: default; }
+  .shot-ov .tip { color: #e2c47f; font-size: .9rem; margin: 10px 0; letter-spacing: .04em; }
+  .shot-ov .row { justify-content: center; margin-top: 10px; }
+  .foot { text-align: center; color: #c9a45a; letter-spacing: .3em; font-size: .85rem; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="ribbon-wrap"><div class="ribbon"><h1>ボードゲームの森</h1></div></div>
+    <p class="subtitle"><span>❦</span>ひらめきの小径<span>❦</span></p>
+    <p class="lead">木もれ日のテーブルで、みんなで真相を探す水平思考ゲーム</p>
+    <div class="divider"><span>❦</span></div>
+  </header>
+
+  <!-- ホーム -->
+  <section id="home">
+    <div class="card">
+      <h2>① 参加者を入れる</h2>
+      <div class="row">
+        <input type="text" id="pname" placeholder="名前(ニックネーム可)" style="flex:1" maxlength="12">
+        <button class="btn small" id="padd">追加</button>
+      </div>
+      <div class="chips" id="pchips"></div>
+      <p class="note" style="margin-bottom:0">全員が質問役として順番に回ります。</p>
+    </div>
+
+    <div class="card">
+      <h2>② 遊び方を選ぶ</h2>
+      <div class="modes">
+        <button class="pitem sel" id="m-auto"><b>自動回答</b><span>おすすめ。選択式の質問を選ぶと、はい/いいえを自動で返します。出題者は不要です。</span></button>
+        <button class="pitem" id="m-gm"><b>出題者あり</b><span>出題者が自由な質問に答えます。出題者の画面には真相がいつでも表示されます。</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>③ 問題を選ぶ</h2>
+      <div class="plist" id="plist"></div>
+      <p class="note" id="plist-note" style="margin-bottom:0"></p>
+    </div>
+
+    <div class="card">
+      <button type="button" class="acc-head" id="c-toggle" aria-expanded="false" aria-controls="c-body">
+        <span>オリジナル問題を追加</span><span class="arrow">▼</span>
+      </button>
+      <div id="c-body" class="hidden">
+      <label class="f">タイトル</label><input type="text" id="c-title" maxlength="30">
+      <label class="f">状況(みんなに見せる文)</label><textarea id="c-story"></textarea>
+      <label class="f">真相</label><textarea id="c-ans"></textarea>
+      <label class="f">ヒント(1行に1つ・任意)</label><textarea id="c-hints" placeholder="例:場所は家の中&#10;例:季節がポイント"></textarea>
+      <label class="f">選択式の質問(自動回答用・1行に1つ「質問文|答え」)</label>
+      <textarea id="c-qs" placeholder="例:犯人は男性ですか?|y&#10;答えは y=はい / n=いいえ / m=どちらとも / x=関係ない"></textarea>
+      <label class="f">真相の候補(自動回答用・1行に1つ。1行目を正解にしてください)</label>
+      <textarea id="c-sols" placeholder="例:正しい真相&#10;例:まちがいの候補1&#10;例:まちがいの候補2"></textarea>
+      <p class="note">質問と候補を入れない問題は、「出題者あり」モードで遊べます。</p>
+      <div style="margin-top:6px"><button class="btn small" id="c-add">この問題を追加</button></div>
+      </div>
+    </div>
+
+    <button class="btn" id="start" style="width:100%" disabled>ゲーム開始</button>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="game" class="hidden">
+    <div class="card">
+      <h2 id="g-title"></h2>
+      <div class="story" id="g-story"></div>
+      <div class="stat"><span>質問 <b id="s-q">0</b></span><span>ヒント <b id="s-h">0</b>/<b id="s-hm">0</b></span><span id="s-missbox" class="hidden">不正解 <b id="s-miss">0</b></span></div>
+      <div id="hints"></div>
+    </div>
+
+    <div class="card">
+      <div class="turn">いまの質問者:<b id="who"></b></div>
+      <div id="flash" class="flash hidden"></div>
+
+      <!-- 自動回答モード -->
+      <div id="auto-box">
+        <p class="note" style="margin-top:0">気になる質問をタップしてください。答えがすぐに返ってきます。</p>
+        <div class="qlist" id="qs"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="solvebtn">真相を推理する</button>
+          <button class="btn ghost small" id="hintbtn-a">ヒントを出す</button>
+          <button class="btn ghost small" id="skip-a">質問者をスキップ</button>
+        </div>
+        <div id="sols" class="qlist hidden" style="margin-top:12px"></div>
+      </div>
+
+      <!-- 出題者ありモード -->
+      <div id="gm-q" class="hidden">
+        <label class="f">質問を言葉にしてもらう(声だけで進める場合は空欄でもOK)</label>
+        <input type="text" id="qtext" placeholder="例:犯人は男性ですか?" maxlength="60">
+      </div>
+    </div>
+
+    <div class="card gm hidden" id="gm-box">
+      <h2>出題者の操作</h2>
+      <div class="ans" id="gm-ans"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn ghost small" id="gm-toggle">真相を隠す</button>
+        <span class="note">出題者だけが見える向きで画面を使ってください。</span>
+      </div>
+      <div class="judge">
+        <button class="j y" data-j="y">はい</button>
+        <button class="j n" data-j="n">いいえ</button>
+        <button class="j m" data-j="m">どちらとも言えない</button>
+        <button class="j x" data-j="x">関係ない</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="hintbtn">ヒントを出す</button>
+        <button class="btn ghost small" id="skip">質問者をスキップ</button>
+        <button class="btn ghost small" id="undo">1つ戻す</button>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn" id="solved" style="width:100%">正解!真相を公開する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>質問ログ <span class="note">(★でナイス質問に)</span></h2>
+      <ol class="log" id="log" reversed></ol>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <h2>真相</h2>
+      <div class="ans" id="r-ans"></div>
+    </div>
+    <div class="card">
+      <h2>今回のふりかえり</h2>
+      <div class="stat"><span>質問 <b id="r-q">0</b></span><span>ヒント <b id="r-h">0</b></span><span id="r-missbox" class="hidden">不正解 <b id="r-miss">0</b></span></div>
+      <div id="r-board"></div>
+      <div id="r-stars" style="margin-top:10px"></div>
+      <!-- 一時的に非表示(復活させるときは hidden を外す) -->
+      <div class="hidden" style="margin-top:14px;text-align:center"><button class="btn" id="saveimg">成績を画像で保存</button></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="again">別の問題で遊ぶ</button>
+      <button class="btn ghost" id="replay">同じメンバーで最初から</button>
+    </div>
+  </section>
+  <p class="foot">❦ ボードゲームの森 ❦</p>
+</div>
+
+<div class="shot-ov hidden" id="shot-ov"><div class="inner">
+  <img id="shot-img" alt="成績画像">
+  <p class="tip">画像を長押しして「写真に追加」でも保存できます</p>
+  <p class="tip" id="shot-msg" style="color:#f0b090;min-height:1.4em"></p>
+  <div class="row">
+    <button class="btn" id="shot-share">共有・保存</button>
+    <button class="btn ghost" id="shot-dl" style="color:#e8c87a;border-color:#e8c87a;font-weight:700">ダウンロード</button>
+    <button class="btn ghost" id="shot-close" style="color:#e8c87a;border-color:#e8c87a;font-weight:700">閉じる</button>
+  </div>
+</div></div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "suihei-party-custom";
+  var JL = { y: "はい", n: "いいえ", m: "どちらとも言えない", x: "関係ない" };
+
+  // qs: 質問と答え(y=はい n=いいえ m=どちらとも x=関係ない) / sols: 真相の候補(ok=正解)
+  var BUILTIN = [
+    { id: "b1", title: "足跡のない朝", level: "やさしい",
+      story: "雪の積もった朝、男は家を出て仕事に向かった。\nところが庭には、男の足跡が一つも残っていなかった。\n男は空を飛んだわけでも、何か細工をしたわけでもない。なぜ?",
+      ans: "男が家を出たのは雪が降っている最中(夜明け前)で、出かけた後も雪が降り続いたため、足跡はすっかり降り積もった雪に埋もれて消えたから。",
+      hints: ["家を出た時刻に注目してみよう", "雪は「いつ」積もったのか?", "足跡は、あとから消えた"],
+      qs: [
+        { t: "男は空を飛んで出かけましたか?", a: "n" },
+        { t: "男は足跡を消す細工をしましたか?", a: "n" },
+        { t: "男が家を出たとき、雪は降っていましたか?", a: "y" },
+        { t: "男が家を出たのは夜明け前でしたか?", a: "y" },
+        { t: "男は庭を通って外に出ましたか?", a: "y" },
+        { t: "誰かが雪かきをしましたか?", a: "n" },
+        { t: "男が出かけたあとも雪は降り続きましたか?", a: "y" },
+        { t: "男は急いでいましたか?", a: "x" },
+        { t: "最初から足跡は付かなかったのですか?", a: "n" },
+        { t: "足跡は、あとから見えなくなったのですか?", a: "y" },
+        { t: "男は靴を履いていませんでしたか?", a: "n" },
+        { t: "男は車で出かけましたか?", a: "x" },
+        { t: "天気が重要なポイントですか?", a: "y" }
+      ],
+      sols: [
+        { t: "出かけたあとも雪が降り続き、足跡が雪に埋もれた", ok: true },
+        { t: "男は庭を通らず、屋根づたいに家を出た", ok: false },
+        { t: "男の靴は、雪の上に跡が残らない特別なものだった", ok: false },
+        { t: "近所の人が雪かきをして足跡を消した", ok: false }
+      ] },
+    { id: "b2", title: "五分進んだ時計", level: "やさしい",
+      story: "古い洋館の広間の時計は、いつも五分進んでいる。\n主人はそれに気づいていながら、決して直そうとしなかった。\nなぜ?",
+      ans: "主人の家族は時間にルーズで、いつも遅刻ぎりぎりだったから。時計を五分進めておくと、皆が自然と五分早く動いて、ちょうど間に合うようになる。主人はその効果を知っていて、わざと直さなかった。",
+      hints: ["時計を信じているのは主人ではない", "困っていたのは「家族」の方", "五分進んでいると、何が起きる?"],
+      qs: [
+        { t: "主人は時計が進んでいることに気づいていませんでしたか?", a: "n" },
+        { t: "直すのが面倒だったからですか?", a: "n" },
+        { t: "時計が進んでいることは、誰かの役に立っていますか?", a: "y" },
+        { t: "その時計を一番よく見るのは主人本人ですか?", a: "n" },
+        { t: "主人の家族が関係していますか?", a: "y" },
+        { t: "家族は時間を守るのが得意ですか?", a: "n" },
+        { t: "五分進んでいると、人は早く動くようになりますか?", a: "y" },
+        { t: "時計に特別な思い出がありますか?", a: "n" },
+        { t: "時計は高価なものですか?", a: "x" },
+        { t: "時計のおかげで、遅刻が減りましたか?", a: "y" },
+        { t: "主人は誰かをだまして楽しんでいますか?", a: "n" },
+        { t: "主人は時計職人ですか?", a: "x" }
+      ],
+      sols: [
+        { t: "家族の遅刻を防ぐため、わざと進めたままにしていた", ok: true },
+        { t: "時計の直し方がわからなかった", ok: false },
+        { t: "五分進んでいる方が縁起がよいとされていた", ok: false },
+        { t: "泥棒を惑わせるための罠だった", ok: false }
+      ] },
+    { id: "b3", title: "快晴の長靴", level: "ふつう",
+      story: "よく晴れた日の朝、少女は長靴を履いて学校へ向かった。\nすれ違う誰も笑わず、先生も何も注意しなかった。\nなぜ?",
+      ans: "前の晩の大雨で、通学路が水たまりや泥だらけになっていたから。晴れていても足元は濡れており、長靴を選ぶのは当然だった。",
+      hints: ["天気は「今日だけ」を見ていない", "足元の状態を考えてみよう", "昨日の天気はどうだった?"],
+      qs: [
+        { t: "今日は雨が降っていましたか?", a: "n" },
+        { t: "通学路の足元に、何か問題がありましたか?", a: "y" },
+        { t: "前の日の天気が関係していますか?", a: "y" },
+        { t: "少女は罰として長靴を履かされましたか?", a: "n" },
+        { t: "学校のルールで長靴が決まっていましたか?", a: "n" },
+        { t: "通学路は泥や水たまりで濡れていましたか?", a: "y" },
+        { t: "少女は周りから変わった子と思われていますか?", a: "n" },
+        { t: "季節は冬ですか?", a: "x" },
+        { t: "大雨が降りましたか?", a: "y" },
+        { t: "長靴は新品ですか?", a: "x" },
+        { t: "洪水などの大きな災害が起きましたか?", a: "n" }
+      ],
+      sols: [
+        { t: "前の晩の大雨で道が濡れていたので、長靴を選んだ", ok: true },
+        { t: "長靴が学校指定の制服の一部だった", ok: false },
+        { t: "少女は雨乞いのおまじないをしていた", ok: false },
+        { t: "通学路の途中で、川を渡る必要があった", ok: false }
+      ] },
+    { id: "b4", title: "鳴らなかった笛", level: "ふつう(世界観つき)",
+      story: "森の宿の主人は、霧の出る晩には必ず笛を吹いていた。\nところがある晩、濃い霧が出ていたのに、主人は笛を吹かなかった。\nそれでも誰も困らず、翌朝、宿には穏やかな空気が流れていた。\nなぜ?",
+      ans: "笛は、霧の中で迷った旅人に宿の位置を知らせる「道しるべ」だった。その晩は、予約していた客が全員、霧が出る前に宿へ到着していたので、吹く必要がなかった。",
+      hints: ["笛には役割があった", "笛を聞く「誰か」がいる", "その晩、その誰かはどこにいた?"],
+      qs: [
+        { t: "笛は音楽を楽しむために吹いていましたか?", a: "n" },
+        { t: "笛は誰かへの合図でしたか?", a: "y" },
+        { t: "笛を聞く相手は旅人や客ですか?", a: "y" },
+        { t: "笛は霧と関係がありますか?", a: "y" },
+        { t: "主人は病気やけがで吹けませんでしたか?", a: "n" },
+        { t: "笛が壊れていましたか?", a: "n" },
+        { t: "吹かなくても困らない理由がありましたか?", a: "y" },
+        { t: "その晩、まだ宿に着いていない客がいましたか?", a: "n" },
+        { t: "宿の客は全員そろっていましたか?", a: "y" },
+        { t: "霧が出る前に、客は到着していましたか?", a: "y" },
+        { t: "笛は道しるべの役割をしていましたか?", a: "y" },
+        { t: "主人は吹くのを忘れましたか?", a: "n" },
+        { t: "笛の音を嫌がる人がいましたか?", a: "n" }
+      ],
+      sols: [
+        { t: "笛は道しるべで、その晩は客が全員、霧の前に到着していた", ok: true },
+        { t: "主人が喉を痛めて、吹けなかった", ok: false },
+        { t: "霧が深すぎて、笛の音が届かなかった", ok: false },
+        { t: "近所から苦情が出て、吹けなくなっていた", ok: false }
+      ] },
+    { id: "b5", title: "壊した目覚まし", level: "ふつう",
+      story: "寝坊ばかりしていた男は、ある日、目覚まし時計を壊してしまった。\nところが翌日から、男は毎朝きちんと起きられるようになった。\n新しい時計は買っていない。なぜ?",
+      ans: "目覚ましの音を止めて二度寝するのをやめ、窓を少し開けて眠るようになったから。朝日と外の鳥の声で、自然に目が覚めるようになった。",
+      hints: ["音以外にも、人は朝を感じる", "寝室の環境が変わった", "窓、カーテン、光…"],
+      qs: [
+        { t: "他の人が男を起こしてくれていますか?", a: "n" },
+        { t: "男は別の目覚まし道具(スマホなど)を使っていますか?", a: "n" },
+        { t: "音で起きるのが助けになっていましたか?", a: "m" },
+        { t: "寝室の環境が変わりましたか?", a: "y" },
+        { t: "窓やカーテンが関係していますか?", a: "y" },
+        { t: "朝日や外の気配が、起きるきっかけになっていますか?", a: "y" },
+        { t: "男は早く寝るようになりましたか?", a: "x" },
+        { t: "男は薬を飲んでいますか?", a: "n" },
+        { t: "二度寝の習慣が問題でしたか?", a: "y" },
+        { t: "眠る場所そのものが変わりましたか?", a: "n" },
+        { t: "男の仕事が変わりましたか?", a: "n" }
+      ],
+      sols: [
+        { t: "窓を少し開けて眠り、朝日や鳥の声で自然に目が覚めるようになった", ok: true },
+        { t: "朝まで眠らず、起きたまま過ごすようになった", ok: false },
+        { t: "隣人が毎朝ドアをたたいて起こしてくれるようになった", ok: false },
+        { t: "時計を壊したショックで、気合いが入った", ok: false }
+      ] }
+  ];
+
+  var custom = [];
+  try { custom = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { custom = []; }
+  function saveCustom() { try { localStorage.setItem(KEY, JSON.stringify(custom)); } catch (e) {} }
+
+  var players = [], selectedId = null, mode = "auto", S = null, lastResult = null, shotBlob = null, shotUrl = null;
+
+  function $(id) { return document.getElementById(id); }
+  function show(id) { ["home", "game", "result"].forEach(function (x) { $(x).classList.toggle("hidden", x !== id); }); window.scrollTo(0, 0); }
+  function allProblems() { return BUILTIN.concat(custom); }
+  function findP(id) { return allProblems().filter(function (p) { return p.id === id; })[0]; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function autoReady(p) { return !!p && (p.qs || []).length >= 1 && (p.sols || []).length >= 2; }
+
+  function renderPlayers() {
+    var c = $("pchips"); c.innerHTML = "";
+    players.forEach(function (n, i) {
+      var ch = el("span", "chip", n + " ✕"); ch.style.cursor = "pointer";
+      ch.onclick = function () { players.splice(i, 1); renderPlayers(); };
+      c.appendChild(ch);
+    });
+    updateStart();
+  }
+  function updateStart() {
+    var p = findP(selectedId);
+    var ok = players.length >= 1 && !!p && (mode === "gm" || autoReady(p));
+    $("start").disabled = !ok;
+    $("plist-note").textContent = (mode === "auto" && p && !autoReady(p))
+      ? "この問題には選択式の質問がまだ無いため、自動回答では遊べません。「出題者あり」を選ぶか、質問を追加してください。" : "";
+  }
+  function setMode(m) {
+    mode = m;
+    $("m-auto").classList.toggle("sel", m === "auto");
+    $("m-gm").classList.toggle("sel", m === "gm");
+    renderProblems(); updateStart();
+  }
+  $("m-auto").onclick = function () { setMode("auto"); };
+  $("m-gm").onclick = function () { setMode("gm"); };
+
+  function renderProblems() {
+    var box = $("plist"); box.innerHTML = "";
+    allProblems().forEach(function (p) {
+      var b = el("button", "pitem" + (p.id === selectedId ? " sel" : ""));
+      b.appendChild(el("b", null, p.title));
+      var sub = (p.level || "オリジナル") + (p.id.indexOf("c") === 0 ? " ・ 追加した問題" : "");
+      if (mode === "auto" && !autoReady(p)) sub += " ・ 自動回答は未対応";
+      b.appendChild(el("span", null, sub));
+      if (p.id.indexOf("c") === 0) {
+        var d = el("span", "del", "削除"); d.style.color = "#a94a35";
+        d.onclick = function (ev) {
+          ev.stopPropagation();
+          custom = custom.filter(function (x) { return x.id !== p.id; }); saveCustom();
+          if (selectedId === p.id) selectedId = null;
+          renderProblems(); updateStart();
+        };
+        b.appendChild(d);
+      }
+      b.onclick = function () { selectedId = p.id; renderProblems(); updateStart(); };
+      box.appendChild(b);
+    });
+  }
+
+  $("c-toggle").onclick = function () {
+    var open = $("c-body").classList.toggle("hidden") === false;
+    $("c-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+  };
+
+  $("padd").onclick = addPlayer;
+  $("pname").addEventListener("keydown", function (e) { if (e.key === "Enter") addPlayer(); });
+  function addPlayer() {
+    var v = $("pname").value.trim();
+    if (!v || players.length >= 10) return;
+    players.push(v); $("pname").value = ""; renderPlayers();
+  }
+
+  function parseJ(s) {
+    s = (s || "").trim().toLowerCase();
+    if (s === "y" || s === "はい") return "y";
+    if (s === "n" || s === "いいえ") return "n";
+    if (s === "m" || s === "どちらとも" || s === "どちらとも言えない") return "m";
+    if (s === "x" || s === "関係ない" || s === "関係なし") return "x";
+    return null;
+  }
+  $("c-add").onclick = function () {
+    var t = $("c-title").value.trim(), s = $("c-story").value.trim(), a = $("c-ans").value.trim();
+    if (!t || !s || !a) { alert("タイトル・状況・真相は必須です。"); return; }
+    var hs = $("c-hints").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 5);
+    var qs = [], bad = 0;
+    $("c-qs").value.split("\n").forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var parts = line.split(/[|｜]/);
+      var j = parts.length >= 2 ? parseJ(parts[parts.length - 1]) : null;
+      if (!j) { bad++; return; }
+      qs.push({ t: parts.slice(0, -1).join("|").trim(), a: j });
+    });
+    if (bad) { alert("「質問文|答え」の形になっていない行が " + bad + " 行あります。答えは y / n / m / x のどれかです。"); return; }
+    var ls = $("c-sols").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 5);
+    var sols = ls.map(function (x, i) { return { t: x, ok: i === 0 }; });
+    custom.push({ id: "c" + Date.now(), title: t, level: "オリジナル", story: s, ans: a, hints: hs, qs: qs, sols: sols });
+    saveCustom();
+    ["c-title", "c-story", "c-ans", "c-hints", "c-qs", "c-sols"].forEach(function (i) { $(i).value = ""; });
+    renderProblems(); updateStart();
+  };
+
+  function cur() { return players[S.turn % players.length]; }
+
+  function startGame() {
+    var p = findP(selectedId);
+    S = { p: p, mode: mode, turn: 0, log: [], hints: 0, miss: 0,
+          qs: shuffle(p.qs || []).map(function (q) { return { t: q.t, a: q.a, done: false }; }),
+          sols: shuffle(p.sols || []).map(function (s) { return { t: s.t, ok: s.ok, tried: false }; }) };
+    $("g-title").textContent = p.title;
+    $("g-story").textContent = p.story;
+    $("s-hm").textContent = p.hints.length;
+    $("hints").innerHTML = "";
+    $("flash").className = "flash hidden";
+    $("sols").classList.add("hidden");
+    var auto = mode === "auto";
+    $("auto-box").classList.toggle("hidden", !auto);
+    $("gm-q").classList.toggle("hidden", auto);
+    $("gm-box").classList.toggle("hidden", auto);
+    $("s-missbox").classList.toggle("hidden", !auto);
+    $("gm-ans").textContent = p.ans;
+    $("gm-ans").classList.remove("hidden");
+    $("gm-toggle").textContent = "真相を隠す";
+    show("game"); renderQs(); refresh();
+  }
+  $("start").onclick = startGame;
+
+  function flash(cls, label, big) {
+    var f = $("flash"); f.className = "flash " + cls; f.innerHTML = "";
+    f.appendChild(document.createTextNode(label));
+    f.appendChild(el("span", "big", big));
+  }
+
+  function refresh() {
+    $("who").textContent = cur();
+    $("s-q").textContent = S.log.length;
+    $("s-h").textContent = S.hints;
+    $("s-miss").textContent = S.miss;
+    var noHint = S.hints >= S.p.hints.length;
+    $("hintbtn").disabled = noHint; $("hintbtn-a").disabled = noHint;
+    var ol = $("log"); ol.innerHTML = "";
+    S.log.forEach(function (e, i) {
+      var li = el("li");
+      li.appendChild(el("span", "no", "#" + (i + 1)));
+      li.appendChild(el("span", "who", e.who));
+      li.appendChild(el("span", "q", e.q || "(口頭)"));
+      li.appendChild(el("span", "tag " + e.j, JL[e.j]));
+      var st = el("button", "star" + (e.star ? " on" : ""), "★");
+      st.onclick = function () { e.star = !e.star; refresh(); };
+      li.appendChild(st);
+      ol.insertBefore(li, ol.firstChild);
+    });
+  }
+
+  // 自動回答モード:質問リスト
+  function renderQs() {
+    var box = $("qs"); box.innerHTML = "";
+    S.qs.forEach(function (q) {
+      var b = el("button", "qbtn"); b.disabled = q.done;
+      b.appendChild(el("span", "t", q.t));
+      if (q.done) b.appendChild(el("span", "tag " + q.a, JL[q.a]));
+      b.onclick = function () {
+        var who = cur();
+        q.done = true;
+        S.log.push({ who: who, q: q.t, j: q.a, star: false });
+        flash(q.a, who + " の質問:「" + q.t + "」", JL[q.a]);
+        S.turn++; renderQs(); refresh();
+      };
+      box.appendChild(b);
+    });
+    if (!S.qs.length) box.appendChild(el("p", "note", "質問はありません。"));
+  }
+
+  // 自動回答モード:真相の候補
+  $("solvebtn").onclick = function () {
+    var box = $("sols");
+    if (!box.classList.contains("hidden")) { box.classList.add("hidden"); return; }
+    box.innerHTML = "";
+    box.appendChild(el("p", "note", "真相だと思うものを1つ選んでください。まちがえると不正解として数えられます。"));
+    S.sols.forEach(function (s) {
+      var b = el("button", "qbtn"); b.disabled = s.tried;
+      b.appendChild(el("span", "t", s.t));
+      if (s.tried) b.appendChild(el("span", "tag n", "不正解"));
+      b.onclick = function () {
+        if (s.ok) { finish(); return; }
+        s.tried = true; S.miss++;
+        flash("bad", cur() + " の推理:「" + s.t + "」", "不正解");
+        S.turn++; refresh(); $("solvebtn").onclick(); $("solvebtn").onclick();
+      };
+      box.appendChild(b);
+    });
+    box.classList.remove("hidden");
+  };
+
+  function doHint() {
+    if (S.hints >= S.p.hints.length) return;
+    $("hints").appendChild(el("div", "hintbox", "ヒント" + (S.hints + 1) + ":" + S.p.hints[S.hints]));
+    S.hints++; refresh();
+  }
+  $("hintbtn").onclick = doHint; $("hintbtn-a").onclick = doHint;
+  $("skip").onclick = function () { S.turn++; refresh(); };
+  $("skip-a").onclick = function () { S.turn++; refresh(); };
+
+  // 出題者ありモード
+  document.querySelectorAll(".j").forEach(function (b) {
+    b.onclick = function () {
+      S.log.push({ who: cur(), q: $("qtext").value.trim(), j: b.getAttribute("data-j"), star: false });
+      $("qtext").value = ""; S.turn++; refresh();
+    };
+  });
+  $("undo").onclick = function () { if (S.log.length) { S.log.pop(); S.turn = Math.max(0, S.turn - 1); refresh(); } };
+  $("gm-toggle").onclick = function () {
+    var a = $("gm-ans"), hide = !a.classList.contains("hidden");
+    a.classList.toggle("hidden", hide);
+    $("gm-toggle").textContent = hide ? "真相を表示する" : "真相を隠す";
+  };
+  $("solved").onclick = function () {
+    if (!confirm("真相を全員に公開して結果画面へ進みます。よろしいですか?")) return;
+    finish();
+  };
+
+  function finish() {
+    $("r-ans").textContent = S.p.ans;
+    $("r-q").textContent = S.log.length; $("r-h").textContent = S.hints;
+    $("r-missbox").classList.toggle("hidden", S.mode !== "auto");
+    $("r-miss").textContent = S.miss;
+    var cnt = {}, yes = {};
+    S.log.forEach(function (e) { cnt[e.who] = (cnt[e.who] || 0) + 1; if (e.j === "y") yes[e.who] = (yes[e.who] || 0) + 1; });
+    var bd = $("r-board"); bd.innerHTML = "";
+    players.forEach(function (n) {
+      var r = el("div", "chip", n + ":質問 " + (cnt[n] || 0) + "回 / 「はい」を引いた数 " + (yes[n] || 0));
+      r.style.margin = "4px 0"; r.style.display = "block"; bd.appendChild(r);
+    });
+    var stars = S.log.filter(function (e) { return e.star; });
+    var starCnt = {};
+    stars.forEach(function (e) { starCnt[e.who] = (starCnt[e.who] || 0) + 1; });
+    var d = new Date();
+    lastResult = {
+      title: S.p.title, mode: S.mode, q: S.log.length, hints: S.hints, miss: S.miss,
+      date: d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日",
+      rows: players.map(function (n) { return { n: n, q: cnt[n] || 0, y: yes[n] || 0, s: starCnt[n] || 0 }; }),
+      stars: stars.map(function (e) { return e.who + ":" + (e.q || "(口頭の質問)"); })
+    };
+    var sb = $("r-stars"); sb.innerHTML = "";
+    if (stars.length) {
+      sb.appendChild(el("div", "note", "★ ナイス質問"));
+      stars.forEach(function (e) { sb.appendChild(el("div", "hintbox", e.who + ":" + (e.q || "(口頭の質問)"))); });
+    }
+    show("result");
+  }
+
+  // ---------- 成績画像 ----------
+  var FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif';
+  function rrect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+  function wrap(c, text, maxW) {
+    var out = [], cur = "";
+    Array.from(text).forEach(function (ch) {
+      if (c.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch; } else cur += ch;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function fit(c, text, maxW) {
+    if (c.measureText(text).width <= maxW) return text;
+    var t = text;
+    while (t.length > 1 && c.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return t + "…";
+  }
+  function buildShot(r) {
+    var W = 1080, PAD = 54, IN = PAD + 54, IW = W - IN * 2;
+    var cv = document.createElement("canvas"); cv.width = W; var c = cv.getContext("2d");
+    // 高さを先に計算
+    c.font = "34px " + FONT;
+    var starLines = [];
+    r.stars.slice(0, 4).forEach(function (t) { starLines.push(wrap(c, t, IW - 40).slice(0, 2)); });
+    var starH = starLines.length ? 70 + starLines.reduce(function (a, l) { return a + l.length * 46 + 22; }, 0) : 0;
+    var H = 150 + 240 + 160 + 90 + 80 + r.rows.length * 92 + 40 + starH + 40;
+    cv.height = H; c = cv.getContext("2d");
+
+    // 背景
+    var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2d4337"); g.addColorStop(1, "#1a2921");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // 樅の木
+    c.fillStyle = "rgba(10,20,14,.55)";
+    for (var tx = -20; tx < W + 60; tx += 130) {
+      var th = 70 + ((tx / 130 | 0) % 3) * 22;
+      c.beginPath(); c.moveTo(tx, H); c.lineTo(tx + 60, H - th); c.lineTo(tx + 120, H); c.closePath(); c.fill();
+    }
+    // 紙カード
+    var cardY = 130, cardH = H - cardY - 90;
+    rrect(c, PAD, cardY, W - PAD * 2, cardH, 26); c.fillStyle = "#f4ebd6"; c.fill();
+    c.lineWidth = 5; c.strokeStyle = "#b48a3c"; c.stroke();
+    rrect(c, PAD + 14, cardY + 14, W - PAD * 2 - 28, cardH - 28, 18); c.lineWidth = 2; c.strokeStyle = "#cdb98f"; c.stroke();
+
+    // リボン
+    var rw = 640, rx = (W - rw) / 2, ry = 52, rh = 110;
+    c.fillStyle = "#5e2323";
+    c.beginPath(); c.moveTo(rx - 70, ry + 22); c.lineTo(rx + 30, ry + 22); c.lineTo(rx + 30, ry + rh + 22); c.lineTo(rx - 70, ry + rh + 22); c.lineTo(rx - 36, ry + 22 + rh / 2); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(rx + rw + 70, ry + 22); c.lineTo(rx + rw - 30, ry + 22); c.lineTo(rx + rw - 30, ry + rh + 22); c.lineTo(rx + rw + 70, ry + rh + 22); c.lineTo(rx + rw + 36, ry + 22 + rh / 2); c.closePath(); c.fill();
+    var rg = c.createLinearGradient(0, ry, 0, ry + rh); rg.addColorStop(0, "#a34a4a"); rg.addColorStop(1, "#7b3030");
+    c.fillStyle = rg; c.fillRect(rx, ry, rw, rh);
+    c.setLineDash([8, 6]); c.strokeStyle = "rgba(255,232,180,.7)"; c.lineWidth = 2; c.strokeRect(rx + 12, ry + 12, rw - 24, rh - 24); c.setLineDash([]);
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#f8eed6"; c.font = "bold 54px " + FONT; c.fillText("ボードゲームの森", W / 2, ry + rh / 2 + 2);
+
+    var y = cardY + 120;
+    c.fillStyle = "#8a6420"; c.font = "bold 38px " + FONT; c.fillText("❦  ひらめきの小径 ・ 成績表  ❦", W / 2, y);
+    y += 62; c.fillStyle = "#75664d"; c.font = "30px " + FONT;
+    c.fillText(r.date + " ・ " + (r.mode === "auto" ? "自動回答モード" : "出題者ありモード"), W / 2, y);
+    y += 78; c.fillStyle = "#3a3125"; c.font = "bold 50px " + FONT;
+    c.fillText("「" + fit(c, r.title, IW - 100) + "」", W / 2, y);
+
+    // 集計
+    y += 80;
+    var items = [["質問", r.q + "回"], ["ヒント", r.hints + "回"]];
+    if (r.mode === "auto") items.push(["不正解", r.miss + "回"]);
+    var bw = IW / items.length;
+    items.forEach(function (it, i) {
+      var cx = IN + bw * i + bw / 2;
+      c.fillStyle = "#75664d"; c.font = "28px " + FONT; c.fillText(it[0], cx, y);
+      c.fillStyle = "#8c3a3a"; c.font = "bold 52px " + FONT; c.fillText(it[1], cx, y + 58);
+    });
+    y += 120;
+    c.strokeStyle = "#cdb98f"; c.lineWidth = 3; c.beginPath(); c.moveTo(IN, y); c.lineTo(IN + IW, y); c.stroke();
+    c.lineWidth = 1; c.beginPath(); c.moveTo(IN, y + 7); c.lineTo(IN + IW, y + 7); c.stroke();
+
+    // メンバー表
+    y += 56;
+    var cQ = IN + IW - 330, cY = IN + IW - 190, cS = IN + IW - 60;
+    c.font = "bold 28px " + FONT; c.fillStyle = "#8a6420";
+    c.textAlign = "left"; c.fillText("参加メンバー", IN + 6, y);
+    c.textAlign = "center"; c.fillText("質問", cQ, y); c.fillText("「はい」", cY, y); c.fillText("★", cS, y);
+    y += 36;
+    r.rows.forEach(function (row, i) {
+      rrect(c, IN, y, IW, 80, 14); c.fillStyle = i % 2 ? "#efe4c9" : "#fbf6e8"; c.fill();
+      c.strokeStyle = "#cdb98f"; c.lineWidth = 2; c.stroke();
+      c.textBaseline = "middle"; c.textAlign = "left"; c.fillStyle = "#3a3125"; c.font = "bold 38px " + FONT;
+      c.fillText(fit(c, row.n, cQ - IN - 120), IN + 24, y + 42);
+      c.textAlign = "center"; c.font = "bold 40px " + FONT; c.fillStyle = "#3a3125";
+      c.fillText(String(row.q), cQ, y + 42); c.fillText(String(row.y), cY, y + 42);
+      c.fillStyle = row.s ? "#b48a3c" : "#b9ab88"; c.fillText(String(row.s), cS, y + 42);
+      y += 92;
+    });
+
+    // ナイス質問
+    if (starLines.length) {
+      y += 30; c.textAlign = "left"; c.fillStyle = "#8a6420"; c.font = "bold 32px " + FONT;
+      c.fillText("★ ナイス質問", IN + 6, y); y += 34;
+      c.font = "34px " + FONT;
+      starLines.forEach(function (lines) {
+        var h = lines.length * 46 + 14;
+        rrect(c, IN, y, IW, h, 12); c.fillStyle = "#efe5c6"; c.fill();
+        c.fillStyle = "#4f7048"; c.fillRect(IN, y + 8, 7, h - 16);
+        c.fillStyle = "#3a3125"; c.textBaseline = "middle";
+        lines.forEach(function (ln, i) { c.fillText(ln, IN + 26, y + 30 + i * 46); });
+        y += h + 8;
+      });
+    }
+    // フッター
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#e2c47f"; c.font = "30px " + FONT;
+    c.fillText("❦  ボードゲームの森  ❦", W / 2, H - 46);
+    return cv;
+  }
+
+  function openShot() {
+    if (!lastResult) return;
+    var cv = buildShot(lastResult);
+    cv.toBlob(function (blob) {
+      if (!blob) { alert("画像を作れませんでした。"); return; }
+      if (shotUrl) { try { URL.revokeObjectURL(shotUrl); } catch (e) {} }
+      shotBlob = blob; shotUrl = URL.createObjectURL(blob);
+      $("shot-img").src = shotUrl; shotMsg("");
+      $("shot-ov").classList.remove("hidden");
+    }, "image/png");
+  }
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function shotMsg(t) { $("shot-msg").textContent = t; }
+  var LONGPRESS = "上の画像を長押しして「写真に追加」(または「画像を保存」)を選んでください。";
+  $("shot-dl").textContent = isIOS ? "画像を別画面で開く" : "ダウンロード";
+  $("shot-dl").onclick = function () {
+    if (!shotUrl) return;
+    if (isIOS) {
+      var w = null; try { w = window.open(shotUrl, "_blank"); } catch (e) {}
+      shotMsg(w ? "" : "開けませんでした。" + LONGPRESS);
+      return;
+    }
+    var a = document.createElement("a"); a.href = shotUrl; a.download = "boardgame-mori-result.png";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  };
+  $("saveimg").onclick = openShot;
+  $("shot-close").onclick = function () { $("shot-ov").classList.add("hidden"); };
+  $("shot-share").onclick = function () {
+    if (!shotBlob) return;
+    var f = null, ok = false;
+    try {
+      f = new File([shotBlob], "boardgame-mori-result.png", { type: "image/png" });
+      ok = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
+    } catch (e) {}
+    if (!ok) { shotMsg("この画面では共有機能を使えません。" + LONGPRESS); return; }
+    shotMsg("");
+    navigator.share({ files: [f], title: "ボードゲームの森 成績表" }).catch(function (err) {
+      if (!err || err.name !== "AbortError") shotMsg("共有できませんでした。" + LONGPRESS);
+    });
+  };
+
+  $("again").onclick = function () { selectedId = null; renderProblems(); updateStart(); show("home"); };
+  $("replay").onclick = function () { show("home"); };
+
+  renderProblems(); renderPlayers();
+})();
+</script>
+</body>
+</html>
